@@ -1718,8 +1718,19 @@ window.LibUI = { mount: function(DATA, OV){
   function ckBookBlock(s, det){
     var ch = s.chaek;
     if(!ch) return '';
+    var cps = ch.copies || [];
+    var on = cps.filter(function(c){ return ckStateCls(c.s) === 'on'; });
+    var off = cps.filter(function(c){ return ckStateCls(c.s) !== 'on'; });
+    var rows;
+    if(ch.v === '가능'){
+      rows = ckCopyRows(on) +
+        (off.length ? '<details class="chdet"><summary>대출중·예약 중 사본 ' + off.length + '부 보기</summary>' + ckCopyRows(off) + '</details>' : '');
+    } else {
+      rows = (on.length ? ckCopyRows(on) : '') +
+        (off.length ? (on.length ? '<details class="chdet"><summary>나머지 ' + off.length + '부 보기</summary>' + ckCopyRows(off) + '</details>' : ckCopyRows(off)) : '');
+    }
     var inner = '<div class="ch-h"><span class="ch-t">' + esc(s.name) + '</span>' + ckBadge(ch.v) + '</div>' +
-      '<div class="ch-need">' + esc(ch.need) + '</div>' + ckCopyRows(ch.copies);
+      '<div class="ch-need">' + esc(ch.need) + '</div>' + rows;
     if(det && ch.v !== '가능'){
       return '<article class="chaek ' + (ch.v === '불가' ? 'no' : '') + '">' + inner + '</article>';
     }
@@ -1736,7 +1747,7 @@ window.LibUI = { mount: function(DATA, OV){
     var ok = books.filter(function(s){ return s.chaek.v === '가능'; });
     var no = books.filter(function(s){ return s.chaek.v === '불가'; });
     var own = books.filter(function(s){ return s.chaek.v === '소장'; });
-    var h = '<div class="sec"><h2>🙋 책솔이 (송파 상호대차)</h2><span class="n">' + ok.length + '권 가능</span>' +
+    var h = '<div class="sec"><h2>🙋 책솔이 (타관 상호대차)</h2><span class="n">' + ok.length + '권 가능</span>' +
       '<span class="hint">' + esc(C.asOf) + ' 확인</span></div>';
     if(C.cap){
       h += '<div class="ckline"><span class="pill">이번 한도 ' + C.cap.used + '/' + C.cap.max + '권</span>' +
