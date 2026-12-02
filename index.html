@@ -1715,7 +1715,7 @@ window.LibUI = { mount: function(DATA, OV){
     var tx  = v === '가능' ? '책솔이 가능' : (v === '불가' ? '책솔이 불가' : '위례 소장');
     return '<span class="badge ' + cls + '">' + tx + '</span>';
   }
-  function ckBookBlock(s, det){
+  function ckBookBlock(s, det, hideName){
     var ch = s.chaek;
     if(!ch) return '';
     var cps = ch.copies || [];
@@ -1729,7 +1729,8 @@ window.LibUI = { mount: function(DATA, OV){
       rows = (on.length ? ckCopyRows(on) : '') +
         (off.length ? (on.length ? '<details class="chdet"><summary>나머지 ' + off.length + '부 보기</summary>' + ckCopyRows(off) + '</details>' : ckCopyRows(off)) : '');
     }
-    var inner = '<div class="ch-h"><span class="ch-t">' + esc(s.name) + '</span>' + ckBadge(ch.v) + '</div>' +
+    var inner = (hideName ? '<div class="ch-h" style="justify-content:flex-start">' + ckBadge(ch.v) + '</div>'
+                          : '<div class="ch-h"><span class="ch-t">' + esc(s.name) + '</span>' + ckBadge(ch.v) + '</div>') +
       '<div class="ch-need">' + esc(ch.need) + '</div>' + rows;
     if(det && ch.v !== '가능'){
       return '<article class="chaek ' + (ch.v === '불가' ? 'no' : '') + '">' + inner + '</article>';
@@ -1871,7 +1872,7 @@ window.LibUI = { mount: function(DATA, OV){
       '<div class="line"><span class="lbl">이빠짐</span><span>' + gapChips + '</span></div>' +
       inprog +
       (s.next ? '<div class="note">' + esc(s.next) + '</div>' : '') +
-      (s.chaek ? ckBookBlock(s) : '') +
+      (s.chaek ? ckBookBlock(s, false, true) : '') +
       foot + '</article>';
   }
   function addFormHtml(){
