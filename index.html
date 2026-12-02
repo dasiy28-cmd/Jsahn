@@ -930,6 +930,8 @@ window.LibUI = { mount: function(DATA, OV){
     });
     (DATA.holds||[]).forEach(function(h){
       if(h.status === '입수'){
+        var already = (DATA.loans||[]).some(function(l){ return normName(l.t) === normName(h.t); });
+        if(already) return;
         out.push({t:h.t, who:h.who, lib:h.lib, until:untilOf(h), kind:'상호대차', tag:'입수', note:h.note||''});
       }
     });
@@ -1499,7 +1501,7 @@ window.LibUI = { mount: function(DATA, OV){
 
   /* ---------------- 상호대차 · 타관 대기 · 신간 ---------------- */
   function holdSection(){
-    var list = (DATA.holds||[]).filter(function(x){ return x.status !== '입수'; });
+    var list = (DATA.holds||[]).filter(function(x){ return x.status !== '완료'; });
     var h = '<div class="sec"><h2>상호대차 진행</h2><span class="n">' + list.length + '</span>' +
       '<span class="hint">입수 후 3일 내 대출</span></div>';
     h += list.length ? '<div class="grid3">' + list.map(function(x){
