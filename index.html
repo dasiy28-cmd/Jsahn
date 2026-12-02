@@ -1726,8 +1726,11 @@ window.LibUI = { mount: function(DATA, OV){
       rows = ckCopyRows(on) +
         (off.length ? '<details class="chdet"><summary>대출중·예약 중 사본 ' + off.length + '부 보기</summary>' + ckCopyRows(off) + '</details>' : '');
     } else {
+      var shownOff = (hideName && off.length > 3) ? off.slice(0, 3) : off;
+      var rest = off.length - shownOff.length;
       rows = (on.length ? ckCopyRows(on) : '') +
-        (off.length ? (on.length ? '<details class="chdet"><summary>나머지 ' + off.length + '부 보기</summary>' + ckCopyRows(off) + '</details>' : ckCopyRows(off)) : '');
+        (shownOff.length ? ckCopyRows(shownOff) : '') +
+        (rest > 0 ? '<details class="chdet"><summary>나머지 ' + rest + '부 보기</summary>' + ckCopyRows(off.slice(3)) + '</details>' : '');
     }
     var inner = (hideName ? '<div class="ch-h" style="justify-content:flex-start">' + ckBadge(ch.v) + '</div>'
                           : '<div class="ch-h"><span class="ch-t">' + esc(s.name) + '</span>' + ckBadge(ch.v) + '</div>') +
