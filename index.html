@@ -1723,6 +1723,7 @@ window.LibUI = { mount: function(DATA, OV){
     }
     return '<div class="chaek ' + (ch.v === '가능' ? 'ok' : (ch.v === '불가' ? 'no' : '')) + '">' + inner + '</div>';
   }
+  function spLib(){ return LIBS[LIBS.length - 1] || '수령'; }
   function chaekBooks(){
     return (DATA.series || []).filter(function(s){ return s.chaek && !isExcluded(s.name); });
   }
@@ -1754,7 +1755,7 @@ window.LibUI = { mount: function(DATA, OV){
     h += ok.length ? ok.map(function(s){ return ckBookBlock(s, true); }).join('')
       : '<div class="empty">지금 비치중인 타관 사본이 없습니다</div>';
     if(own.length){
-      h += '<details class="chdet"><summary>송파위례에 있어 바로 빌리는 책 ' + own.length + '권</summary>' +
+      h += '<details class="chdet"><summary>' + esc(spLib()) + '에 있어 바로 빌리는 책 ' + own.length + '권</summary>' +
         own.map(function(s){ return ckBookBlock(s); }).join('') + '</details>';
     }
     if(no.length){
@@ -1762,7 +1763,7 @@ window.LibUI = { mount: function(DATA, OV){
         no.map(function(s){ return ckBookBlock(s); }).join('') + '</details>';
     }
     h += '<div class="callout"><span class="ic">📌</span><div>책솔이는 <b>타관에 비치중(대출가능) 사본</b>이 있어야 신청됩니다. ' +
-      '대출중이거나 예약이 걸린 사본은 신청 대상이 아니에요. 수령은 송파위례도서관, 1인 3권·14일·연장 불가입니다.</div></div>';
+      '대출중이거나 예약이 걸린 사본은 신청 대상이 아니에요. 수령은 ' + esc(spLib()) + '도서관, 1인 3권·14일·연장 불가입니다.</div></div>';
     return h;
   }
 
