@@ -1753,13 +1753,16 @@ window.LibUI = { mount: function(DATA, OV){
     var own = books.filter(function(s){ return s.chaek.v === '소장'; });
     var h = '<div class="sec"><h2>🙋 책솔이 (타관 상호대차)</h2><span class="n">' + ok.length + '권 가능</span>' +
       '<span class="hint">' + esc(C.asOf) + ' 확인</span></div>';
-    if(C.cap){
-      h += '<div class="ckline"><span class="pill">이번 한도 ' + C.cap.used + '/' + C.cap.max + '권</span>' +
-        '<span class="cc" style="font-size:0.78rem;color:var(--muted2);font-weight:700">' + esc(C.cap.note || '') + '</span></div>';
+    var ckPeople = (C.caps && C.caps.length) ? C.caps : (C.cap ? [{who:'', used:C.cap.used, max:C.cap.max}] : []);
+    if(ckPeople.length){
+      h += '<div class="ckline">' + ckPeople.map(function(p){
+        return '<span class="pill">' + (p.who ? esc(p.who) + ' ' : '이번 한도 ') + p.used + '/' + p.max + '권</span>';
+      }).join('') +
+        '<span class="cc" style="font-size:0.78rem;color:var(--muted2);font-weight:700">' + esc(C.capNote || (C.cap && C.cap.note) || '') + '</span></div>';
     }
     if(C.current && C.current.length){
       h += '<div class="callout"><span class="ic">📚</span><div>' + C.current.map(function(x){
-        return '<b>' + esc(x.t) + '</b> — ' + esc(x.from) + ' → ' + esc(x.to) + ' · ' + esc(x.st) +
+        return (x.who ? '<b>' + esc(x.who) + '</b> · ' : '') + '<b>' + esc(x.t) + '</b> — ' + esc(x.from) + ' → ' + esc(x.to) + ' · ' + esc(x.st) +
           ' (' + esc(x.date) + ' 신청)' + (x.note ? ' · ' + esc(x.note) : '');
       }).join('<br>') + '</div></div>';
     } else {
