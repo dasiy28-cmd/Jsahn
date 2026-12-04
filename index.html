@@ -433,31 +433,6 @@
   input[type=search]:focus{outline:none;border-color:var(--accent)}
   .searchwrap .ic{position:absolute;left:0.7rem;top:50%;transform:translateY(-50%);font-size:0.9rem;color:var(--muted2)}
 
-  /* ---------------- 책솔이 ---------------- */
-  .chaek{background:var(--card);border-radius:0.95rem;box-shadow:var(--sh);padding:0.7rem 0.8rem;
-    margin:0.5rem 0 0.4rem;border-left:4px solid var(--line2);min-width:0}
-  .chaek.ok{border-left-color:#2f9e68}
-  .chaek.no{border-left-color:#d3841c}
-  .chaek .ch-h{display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap}
-  .chaek .ch-t{font-weight:900;font-size:0.95rem;flex:1 1 55%;min-width:0;overflow-wrap:anywhere;line-height:1.4}
-  .chaek .ch-need{font-size:0.82rem;color:var(--muted);line-height:1.5;margin-top:0.25rem;overflow-wrap:anywhere}
-  .ckwrap{margin-top:0.35rem}
-  .ckrow{display:flex;gap:0.3rem;align-items:baseline;font-size:0.8rem;padding:0.26rem 0;
-    border-top:1px dashed var(--line2);flex-wrap:wrap;line-height:1.45}
-  .ckrow .cl{font-weight:800;flex:0 0 auto;min-width:4.6rem}
-  .ckrow .cc{color:var(--muted2);font-size:0.75rem;font-weight:700;overflow-wrap:anywhere}
-  .ckst{font-weight:800;font-size:0.74rem;padding:0.08rem 0.4rem;border-radius:0.35rem;
-    background:var(--card2);color:var(--muted);white-space:nowrap}
-  .ckst.on{background:var(--okBg);color:var(--okFg)}
-  .ckst.off{background:var(--warnBg);color:var(--warnFg)}
-  .ckline{display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;margin:0.15rem 0 0.1rem}
-  .ckline .cap{font-size:0.8rem;font-weight:800;color:var(--muted)}
-  details.chdet{margin-top:0.35rem}
-  details.chdet>summary{cursor:pointer;font-size:0.82rem;font-weight:800;color:var(--muted);padding:0.35rem 0;list-style:none}
-  details.chdet>summary::-webkit-details-marker{display:none}
-  details.chdet>summary:before{content:'▸ ';font-weight:900}
-  details.chdet[open]>summary:before{content:'▾ '}
-
   /* ---------------- 시리즈 ---------------- */
   .ser{background:var(--card);border-radius:0.95rem;box-shadow:var(--sh);padding:0.7rem 0.8rem;
     margin-bottom:0.5rem}
@@ -930,8 +905,6 @@ window.LibUI = { mount: function(DATA, OV){
     });
     (DATA.holds||[]).forEach(function(h){
       if(h.status === '입수'){
-        var already = (DATA.loans||[]).some(function(l){ return normName(l.t) === normName(h.t); });
-        if(already) return;
         out.push({t:h.t, who:h.who, lib:h.lib, until:untilOf(h), kind:'상호대차', tag:'입수', note:h.note||''});
       }
     });
@@ -1501,7 +1474,7 @@ window.LibUI = { mount: function(DATA, OV){
 
   /* ---------------- 상호대차 · 타관 대기 · 신간 ---------------- */
   function holdSection(){
-    var list = (DATA.holds||[]).filter(function(x){ return x.status !== '완료'; });
+    var list = (DATA.holds||[]).filter(function(x){ return x.status !== '입수'; });
     var h = '<div class="sec"><h2>상호대차 진행</h2><span class="n">' + list.length + '</span>' +
       '<span class="hint">입수 후 3일 내 대출</span></div>';
     h += list.length ? '<div class="grid3">' + list.map(function(x){
@@ -1569,7 +1542,6 @@ window.LibUI = { mount: function(DATA, OV){
     h += quickTiles();
     h += weekSection();
     h += holdSection();
-    h += chaekSection();
     h += monitorSection();
     h += noticeSection();
     return h;
@@ -1694,97 +1666,6 @@ window.LibUI = { mount: function(DATA, OV){
     return h;
   }
 
-  /* ---------------- 책솔이 ---------------- */
-  function ckStateCls(st){
-    if(st === '비치중' || st === '대출가능(비치중)') return 'on';
-    return 'off';
-  }
-  function ckCopyRows(copies){
-    return '<div class="ckwrap">' + (copies || []).map(function(c){
-      return '<div class="ckrow">' +
-        '<span class="cl">' + esc(c.l) + '</span>' +
-        '<span class="ckst ' + ckStateCls(c.s) + '">' + esc(c.s) + '</span>' +
-        (c.c ? '<span class="cc">' + esc(c.c) + '</span>' : '') +
-        (c.r ? '<span class="cc">예약 ' + esc(c.r) + '</span>' : '') +
-        (c.d ? '<span class="cc">반납 ' + esc(c.d) + '</span>' : '') +
-      '</div>';
-    }).join('') + '</div>';
-  }
-  function ckBadge(v){
-    var cls = v === '가능' ? 'st-end' : (v === '불가' ? 'st-prog' : 'st-done');
-    var tx  = v === '가능' ? '책솔이 가능' : (v === '불가' ? '책솔이 불가' : '위례 소장');
-    return '<span class="badge ' + cls + '">' + tx + '</span>';
-  }
-  function ckBookBlock(s, det, hideName){
-    var ch = s.chaek;
-    if(!ch) return '';
-    var cps = ch.copies || [];
-    var on = cps.filter(function(c){ return ckStateCls(c.s) === 'on'; });
-    var off = cps.filter(function(c){ return ckStateCls(c.s) !== 'on'; });
-    var rows;
-    if(ch.v === '가능'){
-      rows = ckCopyRows(on) +
-        (off.length ? '<details class="chdet"><summary>대출중·예약 중 사본 ' + off.length + '부 보기</summary>' + ckCopyRows(off) + '</details>' : '');
-    } else {
-      var shownOff = (hideName && off.length > 3) ? off.slice(0, 3) : off;
-      var rest = off.length - shownOff.length;
-      rows = (on.length ? ckCopyRows(on) : '') +
-        (shownOff.length ? ckCopyRows(shownOff) : '') +
-        (rest > 0 ? '<details class="chdet"><summary>나머지 ' + rest + '부 보기</summary>' + ckCopyRows(off.slice(3)) + '</details>' : '');
-    }
-    var inner = (hideName ? '<div class="ch-h" style="justify-content:flex-start">' + ckBadge(ch.v) + '</div>'
-                          : '<div class="ch-h"><span class="ch-t">' + esc(s.name) + '</span>' + ckBadge(ch.v) + '</div>') +
-      '<div class="ch-need">' + esc(ch.need) + '</div>' + rows;
-    if(det && ch.v !== '가능'){
-      return '<article class="chaek ' + (ch.v === '불가' ? 'no' : '') + '">' + inner + '</article>';
-    }
-    return '<div class="chaek ' + (ch.v === '가능' ? 'ok' : (ch.v === '불가' ? 'no' : '')) + '">' + inner + '</div>';
-  }
-  function spLib(){ return LIBS[LIBS.length - 1] || '수령'; }
-  function chaekBooks(){
-    return (DATA.series || []).filter(function(s){ return s.chaek && !isExcluded(s.name); });
-  }
-  function chaekSection(){
-    var C = DATA.chaek;
-    if(!C) return '';
-    var books = chaekBooks();
-    var ok = books.filter(function(s){ return s.chaek.v === '가능'; });
-    var no = books.filter(function(s){ return s.chaek.v === '불가'; });
-    var own = books.filter(function(s){ return s.chaek.v === '소장'; });
-    var h = '<div class="sec"><h2>🙋 책솔이 (타관 상호대차)</h2><span class="n">' + ok.length + '권 가능</span>' +
-      '<span class="hint">' + esc(C.asOf) + ' 확인</span></div>';
-    var ckPeople = (C.caps && C.caps.length) ? C.caps : (C.cap ? [{who:'', used:C.cap.used, max:C.cap.max}] : []);
-    if(ckPeople.length){
-      h += '<div class="ckline">' + ckPeople.map(function(p){
-        return '<span class="pill">' + (p.who ? esc(p.who) + ' ' : '이번 한도 ') + p.used + '/' + p.max + '권</span>';
-      }).join('') +
-        '<span class="cc" style="font-size:0.78rem;color:var(--muted2);font-weight:700">' + esc(C.capNote || (C.cap && C.cap.note) || '') + '</span></div>';
-    }
-    if(C.current && C.current.length){
-      h += '<div class="callout"><span class="ic">📚</span><div>' + C.current.map(function(x){
-        return (x.who ? '<b>' + esc(x.who) + '</b> · ' : '') + '<b>' + esc(x.t) + '</b> — ' + esc(x.from) + ' → ' + esc(x.to) + ' · ' + esc(x.st) +
-          ' (' + esc(x.date) + ' 신청)' + (x.note ? ' · ' + esc(x.note) : '');
-      }).join('<br>') + '</div></div>';
-    } else {
-      h += '<div class="callout"><span class="ic">💡</span><div>진행 중인 책솔이 신청이 없습니다.</div></div>';
-    }
-    h += '<div class="sec"><h2>지금 신청할 수 있어요</h2><span class="n">' + ok.length + '</span>' +
-      '<span class="hint">타관에 비치중 사본이 있는 책</span></div>';
-    h += ok.length ? ok.map(function(s){ return ckBookBlock(s, true); }).join('')
-      : '<div class="empty">지금 비치중인 타관 사본이 없습니다</div>';
-    if(own.length){
-      h += '<details class="chdet"><summary>' + esc(spLib()) + '에 있어 바로 빌리는 책 ' + own.length + '권</summary>' +
-        own.map(function(s){ return ckBookBlock(s); }).join('') + '</details>';
-    }
-    if(no.length){
-      h += '<details class="chdet"><summary>책솔이가 안 되는 책 ' + no.length + '권 · 왜 안 되는지 보기</summary>' +
-        no.map(function(s){ return ckBookBlock(s); }).join('') + '</details>';
-    }
-    h += '<div class="callout"><span class="ic">📌</span><div>책솔이는 <b>타관에 비치중(대출가능) 사본</b>이 있어야 신청됩니다. ' +
-      '대출중이거나 예약이 걸린 사본은 신청 대상이 아니에요. 수령은 ' + esc(spLib()) + '도서관, 1인 3권·14일·연장 불가입니다.</div></div>';
-    return h;
-  }
-
   /* ---------------- 시리즈 탭 ---------------- */
   function seriesFiltered(){
     var q = state.q.replace(/\s+/g, '').toLowerCase();
@@ -1802,7 +1683,6 @@ window.LibUI = { mount: function(DATA, OV){
       if(state.sfilter === '이빠진 권수') return (s.gaps && s.gaps.length) || s.gapNote;
       if(state.sfilter === '신간 대기') return s.status === '신간대기';
       if(state.sfilter === '완간') return s.status === '완간';
-      if(state.sfilter === '책솔이 가능') return !!(s.chaek && s.chaek.v === '가능');
       if(state.sfilter === '2026 활동') return s.last >= '2026-01';
       return true;
     });
@@ -1876,7 +1756,6 @@ window.LibUI = { mount: function(DATA, OV){
       '<div class="line"><span class="lbl">이빠짐</span><span>' + gapChips + '</span></div>' +
       inprog +
       (s.next ? '<div class="note">' + esc(s.next) + '</div>' : '') +
-      (s.chaek ? ckBookBlock(s, false, true) : '') +
       foot + '</article>';
   }
   function addFormHtml(){
@@ -1904,11 +1783,10 @@ window.LibUI = { mount: function(DATA, OV){
       '이빠진 권수': cnt(function(s){ return (s.gaps && s.gaps.length) || s.gapNote; }),
       '신간 대기': cnt(function(s){ return s.status === '신간대기'; }),
       '완간': cnt(function(s){ return s.status === '완간'; }),
-      '책솔이 가능': cnt(function(s){ return s.chaek && s.chaek.v === '가능'; }),
       '2026 활동': cnt(function(s){ return s.last >= '2026-01'; }),
       '제외됨': excluded.length
     };
-    var fkeys = ['전체','이빠진 권수','신간 대기','완간','2026 활동','책솔이 가능','제외됨'];
+    var fkeys = ['전체','이빠진 권수','신간 대기','완간','2026 활동','제외됨'];
     var h = '<div class="searchwrap"><span class="ic">🔍</span>' +
       '<input type="search" id="q" placeholder="시리즈 이름 검색" value="' + esc(state.q) + '"></div>';
     h += '<div class="filters">';
