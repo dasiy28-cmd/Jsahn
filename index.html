@@ -895,29 +895,16 @@ window.LibUI = { mount: function(DATA, OV){
     if(n === 1) return '내일까지';
     return 'D-' + n + ' · ' + md(due) + '까지';
   }
-  /* 이미 받아서 대출 중인 책인지 (제목 앞부분·사람으로 대조) */
-  function borrowedAlready(t, who){
-    var norm = function(s){ return String(s||'').replace(/\s+/g,'').replace(/[:：].*$/,''); };
-    var nt = norm(t);
-    if(!nt) return false;
-    return (DATA.loans||[]).some(function(l){
-      if(who && l.who && l.who !== who) return false;
-      var nl = norm(l.t);
-      if(!nl) return false;
-      return nl === nt || nl.indexOf(nt) === 0 || nt.indexOf(nl) === 0;
-    });
-  }
-  var PICK_WAIT = {'입수':1, '도착':1, '수령대기':1, '대출가능':1};
-  /* 지금 수령도서관에서 받을 수 있는 것: 예약 도착 + 상호대차 입수 (이미 대출한 책 제외) */
+  /* 지금 수령도서관에서 받을 수 있는 것: 예약 도착 + 상호대차 입수 */
   function pickupItems(){
     var out = [];
     (DATA.reserves||[]).forEach(function(r){
-      if(r.arrived && !borrowedAlready(r.t, r.who)){
+      if(r.arrived){
         out.push({t:r.t, who:r.who, lib:r.lib, until:untilOf(r), kind:'예약', tag:'도착', note:r.note||''});
       }
     });
     (DATA.holds||[]).forEach(function(h){
-      if(PICK_WAIT[h.status] && !borrowedAlready(h.t, h.who)){
+      if(h.status === '입수'){
         out.push({t:h.t, who:h.who, lib:h.lib, until:untilOf(h), kind:'상호대차', tag:'입수', note:h.note||''});
       }
     });
@@ -933,8 +920,18 @@ window.LibUI = { mount: function(DATA, OV){
   function pickupByLib(lib){ return pickupItems().filter(function(p){ return p.lib === lib; }); }
   function pickupByLibWho(lib, who){ return pickupItems().filter(function(p){ return p.lib === lib && p.who === who; }); }
   function qtyOf(x){ return (x && x.qty) ? x.qty : 1; }
-  function availByLib(lib){ return (DATA.available||[]).filter(function(x){ return x.lib === lib && !isTodoHidden(x.t); }); }
-  function availQty(lib){ return availByLib(lib).reduce(function(a,x){ return a + qtyOf(x); }, 0); }
+  /* 바로 빌릴 수 있는 책은 '도서(제목+권)' 기준으로 센다. 복본 수량(qty)은 세지 않는다 */
+  function availKey(x){ return normName(x.t) + '#' + (x.vol || ''); }
+  function availDedupe(list){
+    var seen = {}, out = [];
+    list.forEach(function(x){ var k = availKey(x); if(seen[k]) return; seen[k] = 1; out.push(x); });
+    return out;
+  }
+  function availClean(list){ return list.filter(function(x){ return !isTodoHidden(x.t) && !borrowedAlready(x.t); }); }
+  function availAll(){ return availDedupe(availClean(DATA.available||[])); }
+  function availByLib(lib){ return availDedupe(availClean((DATA.available||[]).filter(function(x){ return x.lib === lib; }))); }
+  function availQty(lib){ return availByLib(lib).length; }
+  function availTotal(){ return availAll().length; }
   function flagOf(who, lib){
     var arr = DATA.accountFlags || [];
     for(var i=0;i<arr.length;i++){
@@ -1331,21 +1328,20 @@ window.LibUI = { mount: function(DATA, OV){
         esc(p.until ? md(p.until) + '까지' : '만기 확인') + '</div></div>';
     });
     av.forEach(function(a){
-      var q = qtyOf(a);
       list += '<div class="tl-row"><div class="tl-t">' + esc(a.t) + '</div>' +
-        '<div class="tl-m">비치중' + (q > 1 ? ' · ' + q + '권' : '') + ' · 지금 대출 가능</div>' +
+        '<div class="tl-m">' + (a.call ? esc(a.call) + ' · ' : '') + '비치중 · 지금 대출 가능</div>' +
         exBtn(a.t) + '</div>';
     });
     if(!list) list = '<div class="tl-row"><div class="tl-m">지금은 바로 빌릴 책이 없어요.</div></div>';
     return list;
   }
   function quickTiles(){
-    var total = 0;
     var aq = LIBS.map(function(lib){ return availQty(lib); });
+    /* 여러 도서관에 같은 책이 있어도 1권으로 센다 */
+    var total = pickupItems().length + availTotal();
     var tiles = LIBS.map(function(lib, idx){
       var pk = pickupByLib(lib), av = availByLib(lib);
       var n = pk.length + aq[idx];
-      total += n;
       var subBits = [];
       if(pk.length) subBits.push('도착 ' + pk.length + '권');
       if(aq[idx]) subBits.push('비치 ' + aq[idx] + '권');
@@ -1375,7 +1371,7 @@ window.LibUI = { mount: function(DATA, OV){
         tileListHtml(state.tileOpen) + '</div>';
     }
     return '<div class="sec" id="sec-tiles"><h2>바로 빌릴 수 있어요</h2>' +
-      '<span class="hint">총 ' + total + '권 · 지금 서가에</span></div>' +
+      '<span class="hint">총 ' + total + '권 · 책 기준</span></div>' +
       '<div class="quick">' + tiles + '</div>' + detail +
       '<div class="hintline">카드를 누르면 아래에 그 도서관 권별 목록이 펼쳐집니다.</div>';
   }
