@@ -895,16 +895,29 @@ window.LibUI = { mount: function(DATA, OV){
     if(n === 1) return '내일까지';
     return 'D-' + n + ' · ' + md(due) + '까지';
   }
-  /* 지금 수령도서관에서 받을 수 있는 것: 예약 도착 + 상호대차 입수 */
+  /* 이미 받아서 대출 중인 책인지 (제목 앞부분·사람으로 대조) */
+  function borrowedAlready(t, who){
+    var norm = function(s){ return String(s||'').replace(/\s+/g,'').replace(/[:：].*$/,''); };
+    var nt = norm(t);
+    if(!nt) return false;
+    return (DATA.loans||[]).some(function(l){
+      if(who && l.who && l.who !== who) return false;
+      var nl = norm(l.t);
+      if(!nl) return false;
+      return nl === nt || nl.indexOf(nt) === 0 || nt.indexOf(nl) === 0;
+    });
+  }
+  var PICK_WAIT = {'입수':1, '도착':1, '수령대기':1, '대출가능':1};
+  /* 지금 수령도서관에서 받을 수 있는 것: 예약 도착 + 상호대차 입수 (이미 대출한 책 제외) */
   function pickupItems(){
     var out = [];
     (DATA.reserves||[]).forEach(function(r){
-      if(r.arrived){
+      if(r.arrived && !borrowedAlready(r.t, r.who)){
         out.push({t:r.t, who:r.who, lib:r.lib, until:untilOf(r), kind:'예약', tag:'도착', note:r.note||''});
       }
     });
     (DATA.holds||[]).forEach(function(h){
-      if(h.status === '입수'){
+      if(PICK_WAIT[h.status] && !borrowedAlready(h.t, h.who)){
         out.push({t:h.t, who:h.who, lib:h.lib, until:untilOf(h), kind:'상호대차', tag:'입수', note:h.note||''});
       }
     });
